@@ -566,8 +566,16 @@ const isRemoteDevice = (type) => {
 }
 
 // 生命周期
-onMounted(() => {
-  getDevices()
+onMounted(async () => {
+  // 进入页面时先用数据库记录快速渲染，同时触发 ADB 扫描更新状态
+  await getDevices()
+  // 静默刷新：自动执行 ADB discover，不弹提示
+  try {
+    const res = await discoverDevices()
+    if (res.data.success && res.data.devices) {
+      devices.value = res.data.devices
+    }
+  } catch { /* 忽略扫描失败，保留数据库记录 */ }
 
   // 30秒自动刷新设备列表
   refreshTimer.value = setInterval(() => {

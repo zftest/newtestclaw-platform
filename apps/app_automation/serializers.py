@@ -16,6 +16,7 @@ from .models import (
     AppTestExecution,
     AppScheduledTask,
     AppNotificationLog,
+    AppRecording,
 )
 
 
@@ -446,3 +447,64 @@ class AppNotificationLogSerializer(serializers.ModelSerializer):
         if obj.recipient_info and isinstance(obj.recipient_info, list) and len(obj.recipient_info) > 0:
             return '邮箱通知'
         return '-'
+
+
+# ========== 录制序列化器 ==========
+
+class AppRecordingSerializer(serializers.ModelSerializer):
+    """录制会话序列化器"""
+    created_by_name = serializers.SerializerMethodField()
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
+    device_name = serializers.SerializerMethodField()
+    project_name = serializers.SerializerMethodField()
+    app_package_name = serializers.CharField(source='app_package.name', read_only=True, default='')
+    step_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AppRecording
+        fields = [
+            'id', 'name', 'project', 'project_name', 'device', 'device_name',
+            'app_package', 'app_package_name', 'test_case',
+            'status', 'status_display', 'steps', 'screenshots',
+            'device_resolution', 'started_at', 'finished_at', 'duration',
+            'step_count', 'created_by', 'created_by_name',
+            'created_at', 'updated_at',
+        ]
+        read_only_fields = [
+            'created_at', 'updated_at', 'started_at', 'finished_at',
+            'duration', 'created_by',
+        ]
+
+    def get_created_by_name(self, obj):
+        return obj.created_by.username if obj.created_by else None
+
+    def get_device_name(self, obj):
+        if obj.device:
+            return obj.device.name or obj.device.device_id
+        return ''
+
+    def get_project_name(self, obj):
+        return obj.project.name if obj.project else ''
+
+    def get_step_count(self, obj):
+        steps = obj.steps or []
+        return len(steps) if isinstance(steps, list) else 0
+
+
+class AppRecordingCreateSerializer(serializers.ModelSerializer):
+    """录制会话创建序列化器"""
+
+    class Meta:
+        model = AppRecording
+        fields = ['name', 'project', 'device', 'app_package', 'test_case']
+
+
+class AppRecordingImportSerializer(serializers.Serializer):
+    """录制步骤导入到测试用例的序列化器"""
+    recording_id = serializers.IntegerField(required=True, help_text='录制会话ID')
+    test_case_id = serializers.IntegerField(required=True, help_text='目标测试用例ID')
+    mode = serializers.ChoiceField(
+        choices=['replace', 'append'],
+        default='append',
+        help_text='导入模式: replace=替换, append=追加'
+    )

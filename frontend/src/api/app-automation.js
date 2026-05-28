@@ -697,3 +697,96 @@ export function getAppNotificationLogs(params) {
 export function retryAppNotification(id) {
   return request({ url: `/app-automation/notification-logs/${id}/retry/`, method: 'post' })
 }
+
+// ==================== 录制回放 (v1.1.0) ====================
+
+/**
+ * 获取录制列表
+ */
+export function getRecordingList(params) {
+  return request({ url: '/app-automation/recordings/', method: 'get', params })
+}
+
+/**
+ * 获取录制详情
+ */
+export function getRecordingDetail(id) {
+  return request({ url: `/app-automation/recordings/${id}/`, method: 'get' })
+}
+
+/**
+ * 创建录制会话
+ */
+export function createRecording(data) {
+  return request({ url: '/app-automation/recordings/', method: 'post', data })
+}
+
+/**
+ * 更新录制会话
+ */
+export function updateRecording(id, data) {
+  return request({ url: `/app-automation/recordings/${id}/`, method: 'put', data })
+}
+
+/**
+ * 删除录制会话
+ */
+export function deleteRecording(id) {
+  return request({ url: `/app-automation/recordings/${id}/`, method: 'delete' })
+}
+
+/**
+ * 开始录制
+ */
+export function startRecording(id) {
+  return request({ url: `/app-automation/recordings/${id}/start/`, method: 'post' })
+}
+
+/**
+ * 停止录制
+ */
+export function stopRecording(id) {
+  return request({ url: `/app-automation/recordings/${id}/stop/`, method: 'post' })
+}
+
+/**
+ * 获取录制实时截图
+ */
+export function getRecordingScreenshot(id) {
+  return request({ url: `/app-automation/recordings/${id}/screenshot/`, method: 'get', timeout: 15000 })
+}
+
+/**
+ * 获取录制状态
+ */
+export function getRecordingState(id) {
+  return request({ url: `/app-automation/recordings/${id}/state/`, method: 'get' })
+}
+
+/**
+ * 手动添加录制步骤
+ */
+export function addRecordingStep(id, step) {
+  return request({ url: `/app-automation/recordings/${id}/steps/add/`, method: 'post', data: { step } })
+}
+
+/**
+ * 删除录制步骤
+ */
+export function deleteRecordingStep(id, index) {
+  return request({ url: `/app-automation/recordings/${id}/steps/delete/`, method: 'post', data: { index } })
+}
+
+/**
+ * 重新排序录制步骤
+ */
+export function reorderRecordingSteps(id, order) {
+  return request({ url: `/app-automation/recordings/${id}/steps/reorder/`, method: 'post', data: { order } })
+}
+
+/**
+ * 导入录制步骤到测试用例
+ */
+export function importRecordingToTestCase(data) {
+  return request({ url: '/app-automation/recordings/import-to-testcase/', method: 'post', data })
+}

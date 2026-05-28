@@ -73,7 +73,8 @@ class AppDeviceViewSet(viewsets.ModelViewSet):
                     device_id=device_info['device_id'],
                     defaults={
                         'name': device_info.get('name') or '',
-                        'status': device_info.get('status') or 'offline',
+                        # online/device 统一映射为 available（可被录制/测试选用）
+                        'status': 'available' if device_info.get('status') in ('device', 'online') else (device_info.get('status') or 'offline'),
                         'android_version': device_info.get('android_version') or '',
                         'ip_address': ip_address,
                         'port': device_info.get('port') or 5555,
@@ -194,7 +195,7 @@ class AppDeviceViewSet(viewsets.ModelViewSet):
                 device_id=device_info['device_id'],
                 defaults={
                     'name': device_info.get('name') or '',
-                    'status': 'online',
+                    'status': 'available',   # 连接成功即为可用
                     'android_version': device_info.get('android_version', ''),
                     'ip_address': ip_address,
                     'port': port,

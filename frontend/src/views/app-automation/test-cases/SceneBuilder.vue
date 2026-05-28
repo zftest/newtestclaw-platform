@@ -4,6 +4,15 @@
             <h3>App自动化用例编排</h3>
             <div class="header-actions">
                 <el-button
+                    type="success"
+                    size="small"
+                    :icon="VideoCamera"
+                    plain
+                    @click="openRecordDialog"
+                >
+                    录制
+                </el-button>
+                <el-button
                     type="primary"
                     size="small"
                     :icon="Check"
@@ -494,6 +503,15 @@
             @success="handleElementCreated"
         />
 
+        <!-- 录制回放对话框 (v1.1.0) -->
+        <RecordDialog
+            v-model="recordDialogVisible"
+            :recording-id="recordingId"
+            :device-info="recordDeviceInfo"
+            :test-case-id="editingCaseId"
+            @imported="handleRecordImported"
+        />
+
         <el-dialog
             title="导入组件包"
             v-model="packageDialogVisible"
@@ -902,9 +920,10 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Upload, Download, FolderAdd, DocumentCopy, Check, Search, Link, Refresh, Camera } from '@element-plus/icons-vue'
+import { Upload, Download, FolderAdd, DocumentCopy, Check, Search, Link, Refresh, Camera, VideoCamera } from '@element-plus/icons-vue'
 import draggable from "vuedraggable"
 import CaptureElementDialog from '../elements/components/CaptureElementDialog.vue'
+import RecordDialog from './RecordDialog.vue'
 import {
   getComponents,
   getCustomComponents,
@@ -919,7 +938,8 @@ import {
   getAppElementList,
   getAppImageCategories,
   getDeviceList,
-  getAppProjects
+  getAppProjects,
+  createRecording,
 } from '@/api/app-automation'
 
 // Route
@@ -993,6 +1013,11 @@ const packageList = ref([])
 const packageLoading = ref(false)
 const exportDialogVisible = ref(false)
 const captureElementDialogVisible = ref(false)
+
+// ---- 录制回放 (v1.1.0) ----
+const recordDialogVisible = ref(false)
+const recordingId = ref(null)
+const recordDeviceInfo = ref({})
 const customRules = ref({
     name: [{ required: true, message: "请输入组件名称", trigger: "blur" }],
     type: [{ required: true, message: "请输入组件类型", trigger: "blur" }]
@@ -2485,6 +2510,63 @@ const resetExportDialog = () => {
 
 const openCaptureElementDialog = () => {
     captureElementDialogVisible.value = true
+}
+
+// ---- 录制回放方法 (v1.1.0) ----
+const openRecordDialog = async () => {
+    // 获取可用设备
+    recordDeviceInfo.value = {}
+    try {
+        const res = await getDeviceList({ status: 'available' })
+        const devices = res.data?.data?.results || res.data?.results || res.data || []
+        if (Array.isArray(devices) && devices.length > 0) {
+            recordDeviceInfo.value = devices[0]
+        } else {
+            ElMessage.warning('没有可用设备，请先在设备管理中连接设备')
+            return
+        }
+    } catch (e) {
+        ElMessage.warning('获取设备列表失败')
+        return
+    }
+
+    // 创建录制会话
+    try {
+        const data = {
+            name: `录制_${new Date().toLocaleString('zh-CN')}`,
+            device: recordDeviceInfo.value.id,
+            project: sceneForm.value.project || null,
+        }
+        const res = await createRecording(data)
+        const created = res.data?.data || res.data
+        recordingId.value = created?.id || created?.recording_id
+        recordDialogVisible.value = true
+    } catch (e) {
+        ElMessage.error('创建录制会话失败: ' + (e.response?.data?.error || e.message))
+    }
+}
+
+const handleRecordImported = ({ steps, mode, testCaseId }) => {
+    if (!steps || steps.length === 0) return
+
+    if (mode === 'replace') {
+        scenarioSteps.value = steps.map((s, i) => ({
+            ...s,
+            _expanded: false,
+            index: i + 1,
+        }))
+    } else {
+        const startIdx = scenarioSteps.value.length
+        steps.forEach((s, i) => {
+            scenarioSteps.value.push({
+                ...s,
+                _expanded: false,
+                index: startIdx + i + 1,
+            })
+        })
+    }
+
+    ElMessage.success(`已导入 ${steps.length} 个录制步骤到用例编排，请点击"保存用例"持久化`)
 }
 
 const handleElementCreated = () => {

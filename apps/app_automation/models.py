@@ -832,3 +832,97 @@ class AppNotificationLog(models.Model):
 
     def get_retry_status(self):
         return f"已重试 {self.retry_count} 次" if self.is_retried else "未重试"
+
+
+class AppRecording(models.Model):
+    """录制会话 - v1.1.0 录制回放功能"""
+
+    STATUS_CHOICES = [
+        ('pending', '待启动'),
+        ('recording', '录制中'),
+        ('completed', '已完成'),
+        ('failed', '失败'),
+        ('stopped', '已停止'),
+    ]
+
+    project = models.ForeignKey(
+        AppProject,
+        on_delete=models.CASCADE,
+        null=True, blank=True,
+        related_name='recordings',
+        verbose_name='所属项目'
+    )
+    device = models.ForeignKey(
+        AppDevice,
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name='recordings',
+        verbose_name='录制设备'
+    )
+    app_package = models.ForeignKey(
+        AppPackage,
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name='recordings',
+        verbose_name='应用包名'
+    )
+    test_case = models.ForeignKey(
+        AppTestCase,
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name='recordings',
+        verbose_name='关联测试用例'
+    )
+    name = models.CharField(max_length=200, verbose_name='录制名称')
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='pending',
+        verbose_name='录制状态'
+    )
+    # 录制步骤（ui_flow格式，可直接导入SceneBuilder）
+    steps = models.JSONField(default=list, verbose_name='录制步骤')
+    # 步骤截图（用于回放预览）
+    screenshots = models.JSONField(default=dict, verbose_name='步骤截图')
+    # 设备分辨率（用于坐标转换）
+    device_resolution = models.JSONField(default=dict, verbose_name='设备分辨率')
+    started_at = models.DateTimeField(null=True, blank=True, verbose_name='开始时间')
+    finished_at = models.DateTimeField(null=True, blank=True, verbose_name='结束时间')
+    duration = models.FloatField(default=0, verbose_name='录制时长(秒)')
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name='created_recordings',
+        verbose_name='创建人'
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='创建时间')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='更新时间')
+
+    class Meta:
+        db_table = 'app_recordings'
+        verbose_name = '录制会话'
+        verbose_name_plural = '录制会话'
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['status']),
+            models.Index(fields=['-created_at']),
+        ]
+
+    def __str__(self):
+        return f"{self.name} ({self.get_status_display()})"
+
+    def stop(self):
+        """停止录制"""
+        self.status = 'completed' if self.steps else 'stopped'
+        self.finished_at = timezone.now()
+        if self.started_at:
+            self.duration = (self.finished_at - self.started_at).total_seconds()
+        self.save()
+
+    def add_step(self, step_data: dict):
+        """添加录制步骤"""
+        if not isinstance(self.steps, list):
+            self.steps = []
+        self.steps.append(step_data)
+        self.save(update_fields=['steps', 'updated_at'])

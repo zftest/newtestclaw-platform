@@ -168,6 +168,10 @@
               <el-icon><Connection /></el-icon>
               <span>用例编排</span>
             </el-menu-item>
+            <el-menu-item index="/app-automation/recordings">
+              <el-icon><VideoCamera /></el-icon>
+              <span>录制管理</span>
+            </el-menu-item>
             <el-menu-item index="/app-automation/test-cases">
               <el-icon><Document /></el-icon>
               <span>测试用例</span>
@@ -324,7 +328,7 @@ import { useI18n } from 'vue-i18n'
 import {
   Monitor, Folder, Document, Flag, Check, Collection, VideoPlay,
   DataAnalysis, ChatDotRound, DocumentCopy, Link, MagicStick,
-  Odometer, Timer, Setting, AlarmClock, Bell, Aim, Edit, Cpu, ArrowDown, Cellphone, Connection, FolderOpened
+  Odometer, Timer, Setting, AlarmClock, Bell, Aim, Edit, Cpu, ArrowDown, Cellphone, Connection, FolderOpened, VideoCamera
 } from '@element-plus/icons-vue'
 import logoSvg from '@/assets/images/logo.svg'
 import logoHomePng from '@/assets/images/logo_home.png'
@@ -418,6 +422,7 @@ const breadcrumbTitle = computed(() => {
     '/app-automation/packages': '包名管理',
     '/app-automation/elements': '元素管理',
     '/app-automation/scene-builder': '用例编排',
+    '/app-automation/recordings': '录制管理',
     '/app-automation/test-cases': '测试用例',
     '/app-automation/test-suites': '测试套件',
     '/app-automation/scheduled-tasks': '定时任务',

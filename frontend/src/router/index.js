@@ -437,6 +437,12 @@ const routes = [
                 meta: { title: '用例编排' }
             },
             {
+                path: 'recordings',
+                name: 'AppRecordingList',
+                component: () => import('@/views/app-automation/test-cases/RecordingList.vue'),
+                meta: { title: '录制管理' }
+            },
+            {
                 path: 'test-cases',
                 name: 'AppTestCaseList',
                 component: () => import('@/views/app-automation/test-cases/TestCaseList.vue')
