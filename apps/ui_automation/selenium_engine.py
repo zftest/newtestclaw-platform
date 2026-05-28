@@ -20,6 +20,26 @@ import logging
 logger = logging.getLogger(__name__)
 
 
+def _fix_chromedriver_path(driver_path):
+    """
+    修复 webdriver_manager 4.0.x 已知Bug:
+    ChromeDriverManager().install() 在多文件目录中可能返回
+    THIRD_PARTY_NOTICES.chromedriver 而非 chromedriver.exe
+    导致 Selenium Service 启动时报 [WinError 193] %1 不是有效的 Win32 应用程序
+    """
+    if not driver_path:
+        return driver_path
+    # 确保返回的是真正的 chromedriver.exe
+    driver_dir = os.path.dirname(driver_path)
+    basename = os.path.basename(driver_path).lower()
+    if not basename == 'chromedriver.exe':
+        correct_path = os.path.join(driver_dir, 'chromedriver.exe')
+        if os.path.exists(correct_path):
+            logger.info(f"已修正 chromedriver 路径: {driver_path} → {correct_path}")
+            return correct_path
+    return driver_path
+
+
 class SeleniumTestEngine:
     """Selenium测试执行引擎"""
 
@@ -170,8 +190,9 @@ class SeleniumTestEngine:
                 options.add_argument('--disable-popup-blocking')  # 禁用弹窗拦截（避免某些警告）
                 options.add_argument('--disable-notifications')  # 禁用所有通知
 
-                # 使用缓存优先策略
-                service = Service(ChromeDriverManager().install())
+                # 使用缓存优先策略（修复 webdriver_manager 4.0.x bug）
+                driver_path = _fix_chromedriver_path(ChromeDriverManager().install())
+                service = Service(driver_path)
                 self.driver = webdriver.Chrome(service=service, options=options)
 
             elif self.browser_type == 'firefox':
@@ -216,7 +237,18 @@ class SeleniumTestEngine:
                 options.add_argument('--window-size=1920,1080')
 
                 # 使用缓存优先策略，7天内不重新下载
-                service = Service(EdgeChromiumDriverManager().install())
+                # 如果网络不可达（国内可能无法访问微软CDN），给出友好提示
+                try:
+                    service = Service(EdgeChromiumDriverManager().install())
+                except Exception as e:
+                    raise Exception(
+                        f"Edge WebDriver 下载失败，可能网络无法访问微软CDN。\n\n"
+                        f"解决方法：\n"
+                        f"1. 请使用 Chrome 浏览器模式\n"
+                        f"2. 或手动下载 Edge WebDriver: https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/\n"
+                        f"   将 msedgedriver.exe 放到 C:\\Users\\{os.environ.get('USERNAME', 'USER')}\\.wdm\\drivers\\edgedriver\\ 目录下\n\n"
+                        f"原始错误: {str(e)}"
+                    )
                 self.driver = webdriver.Edge(service=service, options=options)
 
             elif self.browser_type == 'safari':
@@ -274,7 +306,8 @@ class SeleniumTestEngine:
                 options.add_argument('--disable-features=TranslateUI')  # 禁用翻译提示
                 options.add_argument('--disable-infobars')  # 禁用信息栏
 
-                service = Service(ChromeDriverManager().install())
+                driver_path = _fix_chromedriver_path(ChromeDriverManager().install())
+                service = Service(driver_path)
                 self.driver = webdriver.Chrome(service=service, options=options)
 
             # 设置隐式等待

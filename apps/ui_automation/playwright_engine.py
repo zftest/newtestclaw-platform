@@ -46,9 +46,10 @@ class PlaywrightTestEngine:
             else:
                 browser_launcher = self.playwright.chromium
 
-            # 启动浏览器
+            # 启动浏览器（优先使用系统 Chrome，避免依赖 Playwright 缓存目录）
             self.browser = await browser_launcher.launch(
                 headless=self.headless,
+                channel="chrome",  # 使用系统安装的 Google Chrome
                 args=[
                     '--disable-blink-features=AutomationControlled',  # 避免被检测
                     '--ignore-certificate-errors',  # 忽略证书错误

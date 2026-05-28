@@ -1392,9 +1392,11 @@ class BaseBrowserAgent:
                 '/usr/bin/chromium-browser',
                 '/usr/bin/chromium',
                 '/usr/bin/google-chrome',
-                # 检查Playwright安装的浏览器
+                # 检查Playwright安装的浏览器（支持新旧两种缓存目录名）
                 '/ms-playwright/chromium-*/chromium-linux/chromium',
                 '/root/.cache/ms-playwright/chromium-*/chromium-linux/chromium',
+                '/ma-playwright/chromium-*/chromium-linux/chromium',
+                '/root/.cache/ma-playwright/chromium-*/chromium-linux/chromium',
                 # 备用路径
                 '/usr/bin/google-chrome-stable',
                 '/opt/google/chrome/chrome',
@@ -1425,6 +1427,11 @@ class BaseBrowserAgent:
                 playwright_paths.extend(glob.glob('/root/.cache/ms-playwright/**/chromium', recursive=True))
                 playwright_paths.extend(glob.glob('/ms-playwright/**/chromium-linux/chromium', recursive=True))
                 playwright_paths.extend(glob.glob('/root/.cache/ms-playwright/**/chromium-linux/chromium', recursive=True))
+                # Playwright 1.50+ 使用 ma-playwright 缓存目录
+                playwright_paths.extend(glob.glob('/ma-playwright/**/chromium', recursive=True))
+                playwright_paths.extend(glob.glob('/root/.cache/ma-playwright/**/chromium', recursive=True))
+                playwright_paths.extend(glob.glob('/ma-playwright/**/chromium-linux/chromium', recursive=True))
+                playwright_paths.extend(glob.glob('/root/.cache/ma-playwright/**/chromium-linux/chromium', recursive=True))
                 for p in playwright_paths:
                     if os.path.exists(p) and os.access(p, os.X_OK):
                         chrome_path = p

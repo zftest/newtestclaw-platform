@@ -138,13 +138,21 @@ class EnvironmentConfigViewSet(viewsets.ViewSet):
         playwright_browsers_list = ['chromium', 'firefox', 'webkit']
         playwright_results = []
         
-        # Playwright 缓存路径
+        # Playwright 缓存路径（支持新旧两种目录名）
+        # Playwright 1.50+ 使用 ma-playwright，旧版使用 ms-playwright
         if is_windows:
-            playwright_cache_dir = os.path.join(os.environ.get('LOCALAPPDATA'), 'ms-playwright')
+            local_appdata = os.environ.get('LOCALAPPDATA')
+            playwright_cache_dir = os.path.join(local_appdata, 'ma-playwright')
+            if not os.path.exists(playwright_cache_dir):
+                playwright_cache_dir = os.path.join(local_appdata, 'ms-playwright')
         elif platform.system() == 'Darwin':  # macOS
-            playwright_cache_dir = os.path.expanduser('~/Library/Caches/ms-playwright')
+            playwright_cache_dir = os.path.expanduser('~/Library/Caches/ma-playwright')
+            if not os.path.exists(playwright_cache_dir):
+                playwright_cache_dir = os.path.expanduser('~/Library/Caches/ms-playwright')
         else:  # Linux
-            playwright_cache_dir = os.path.expanduser('~/.cache/ms-playwright')
+            playwright_cache_dir = os.path.expanduser('~/.cache/ma-playwright')
+            if not os.path.exists(playwright_cache_dir):
+                playwright_cache_dir = os.path.expanduser('~/.cache/ms-playwright')
         
         # 调试信息：打印缓存路径
         print(f"Playwright cache dir: {playwright_cache_dir}")

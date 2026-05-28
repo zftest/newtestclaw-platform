@@ -22,6 +22,7 @@ from .models import (
     TestCaseExecution, Element
 )
 from .variable_resolver import resolve_variables
+from .selenium_engine import _fix_chromedriver_path
 
 
 class TestExecutor:
@@ -267,9 +268,10 @@ class TestExecutor:
                     elif self.browser == 'safari':
                         browser = p.webkit.launch(headless=self.headless, args=common_args)
                     else:  # chrome or edge
-                        # 添加防检测参数
+                        # 添加防检测参数，使用系统 Chrome 避免依赖 Playwright 缓存
                         browser = p.chromium.launch(
                             headless=self.headless,
+                            channel="chrome",  # 使用系统安装的 Google Chrome
                             args=common_args
                         )
 
@@ -1631,8 +1633,9 @@ class TestExecutor:
             options.add_argument('--disable-renderer-backgrounding')
             options.add_argument('--disable-device-discovery-notifications')
 
-            # 使用缓存优先策略
-            service = ChromeService(ChromeDriverManager().install())
+            # 使用缓存优先策略（修复 webdriver_manager 4.0.x bug）
+            driver_path = _fix_chromedriver_path(ChromeDriverManager().install())
+            service = ChromeService(driver_path)
             driver = webdriver.Chrome(service=service, options=options)
         elif self.browser == 'firefox':
             options = FirefoxOptions()
@@ -1688,7 +1691,18 @@ class TestExecutor:
             options.add_argument('--window-size=1920,1080')
 
             # 使用缓存优先策略
-            service = EdgeService(EdgeChromiumDriverManager().install())
+            # 如果网络不可达（国内可能无法访问微软CDN），给出友好提示
+            try:
+                service = EdgeService(EdgeChromiumDriverManager().install())
+            except Exception as e:
+                raise Exception(
+                    f"Edge WebDriver 下载失败，可能网络无法访问微软CDN。\n\n"
+                    f"解决方法：\n"
+                    f"1. 请使用 Chrome 浏览器模式\n"
+                    f"2. 或手动下载 Edge WebDriver: https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/\n"
+                    f"   将 msedgedriver.exe 放到 C:\\Users\\{os.environ.get('USERNAME', 'USER')}\\.wdm\\drivers\\edgedriver\\ 目录下\n\n"
+                    f"原始错误: {str(e)}"
+                )
             driver = webdriver.Edge(service=service, options=options)
         else:
             # 默认使用Chrome
@@ -1721,8 +1735,9 @@ class TestExecutor:
             options.add_argument('--disable-features=TranslateUI')  # 禁用翻译提示
             options.add_argument('--disable-infobars')  # 禁用信息栏
 
-            # 使用缓存优先策略
-            service = ChromeService(ChromeDriverManager().install())
+            # 使用缓存优先策略（修复 webdriver_manager 4.0.x bug）
+            driver_path = _fix_chromedriver_path(ChromeDriverManager().install())
+            service = ChromeService(driver_path)
             driver = webdriver.Chrome(service=service, options=options)
 
         return driver

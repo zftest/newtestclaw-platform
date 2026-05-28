@@ -336,6 +336,8 @@ const resetFilters = () => { Object.assign(filters, { project: null, task_type: 
 const submitForm = async () => {
   if (!form.name) return ElMessage.warning('请输入任务名称')
   if (!form.device) return ElMessage.warning('请选择设备')
+  if (form.task_type === 'TEST_SUITE' && !form.test_suite) return ElMessage.warning('请选择测试套件')
+  if (form.task_type === 'TEST_CASE' && !form.test_case) return ElMessage.warning('请选择测试用例')
 
   submitting.value = true
   try {
